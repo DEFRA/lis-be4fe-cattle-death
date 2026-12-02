@@ -6,7 +6,7 @@ namespace Defra.Livestock.Be4Fe.Api.Tests.Authentication;
 
 using System.Net;
 using Defra.Livestock.Be4Fe.Api.Authentication;
-using Defra.Livestock.Sdk.Core.Middleware.Headers;
+using Defra.Livestock.Be4Fe.Api.Middleware.Headers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Routing;
@@ -71,7 +71,7 @@ public sealed class ServiceToServiceEndpointsTest : IClassFixture<ServiceToServi
     private HttpClient CreateCorrelatedClient()
     {
         var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Add(RequestHeaderNames.CdpRequestId, "corr-auth-test");
+        client.DefaultRequestHeaders.Add(RequestHeaderNames.CorrelationId, "corr-auth-test");
         return client;
     }
 

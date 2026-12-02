@@ -1,4 +1,4 @@
-﻿// <copyright file="HealthEndpointsTest.cs" company="Defra">
+// <copyright file="HealthEndpointsTest.cs" company="Defra">
 // Copyright (c) Defra. All rights reserved.
 // </copyright>
 

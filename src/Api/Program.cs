@@ -126,8 +126,8 @@ public class Program
         services.AddSingleton<ISubmissionTransfer, NotConfiguredSubmissionTransfer>();
 
         // Reference data for the UI. Animals on the holding come from the cattle-on-holding search; the cattle API
-        // endpoint for unallocated eartags is not defined yet, so its source is a stand-in that always answers 503 until
-        // it is built.
+        // endpoint for unallocated eartags is not defined yet, so its source is a stand-in that reads them from
+        // configuration (UnallocatedEarTag:Data), or returns none when that is not set, until it is built.
         services.AddOptions<UnallocatedEarTagOptions>()
             .Bind(configuration.GetSection(UnallocatedEarTagOptions.SectionName));
         services.AddSingleton<IUnallocatedEarTagSource, NotConfiguredUnallocatedEarTagSource>();
@@ -167,6 +167,7 @@ public class Program
                 return Task.CompletedTask;
             });
             options.AddApiKeySecurity();
+            options.AddCorrelationIdHeader();
         });
     }
 

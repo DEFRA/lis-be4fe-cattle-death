@@ -11,10 +11,10 @@ using System.Text;
 using Defra.Livestock.Be4Fe.Api.Authentication;
 using Defra.Livestock.Be4Fe.Api.Exceptions;
 using Defra.Livestock.Be4Fe.Api.Middleware;
+using Defra.Livestock.Be4Fe.Api.Middleware.Headers;
 using Defra.Livestock.Be4Fe.Api.Tests.Authentication;
 using Defra.Livestock.Be4Fe.Api.Utils.Logging;
 using Defra.Livestock.Sdk.Core.Exceptions;
-using Defra.Livestock.Sdk.Core.Middleware.Headers;
 using Defra.Livestock.Sdk.Submissions.Endpoints;
 using Defra.Livestock.Sdk.Submissions.Models;
 using Defra.Livestock.Sdk.Submissions.Services;
@@ -29,9 +29,9 @@ using Serilog.Events;
 /// Runs the submission endpoints through the logging pipeline from <c>Program</c> and checks that request paths are
 /// logged as route templates, so identifiers in a path never reach the logs.
 /// </summary>
-[SuppressMessage("SonarCloud", "S1172",  Justification = "interface implementation.")]
-[SuppressMessage("SonarCloud", "S1144",  Justification = "interface implementation.")]
-[SuppressMessage("SonarCloud", "S2325",  Justification = "interface implementation.")]
+[SuppressMessage("SonarCloud", "S1172", Justification = "interface implementation.")]
+[SuppressMessage("SonarCloud", "S1144", Justification = "interface implementation.")]
+[SuppressMessage("SonarCloud", "S2325", Justification = "interface implementation.")]
 public class RequestPathLoggingTests
 {
     private const string PathIdentifier = "5e0c8f8a-4b1d-4c7e-9a3f-6d2b8e1f0a47";
@@ -71,7 +71,7 @@ public class RequestPathLoggingTests
         var response = await app.GetAuthenticatedTestClient().GetAsync($"/submission/12/345/6789/{PathIdentifier}/UK1", TestContext.Current.CancellationToken);
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        sink.Events.ShouldContain(e => e.MessageTemplate.Text.Contains(RequestHeaderNames.CdpRequestId, StringComparison.Ordinal));
+        sink.Events.ShouldContain(e => e.MessageTemplate.Text.Contains(RequestHeaderNames.CorrelationId, StringComparison.Ordinal));
         AssertNoEventContainsThePathIdentifier();
     }
 
@@ -80,7 +80,7 @@ public class RequestPathLoggingTests
     {
         await using var app = await StartAppAsync();
         var client = app.GetTestClient();
-        client.DefaultRequestHeaders.Add(RequestHeaderNames.CdpRequestId, CorrelationId);
+        client.DefaultRequestHeaders.Add(RequestHeaderNames.CorrelationId, CorrelationId);
 
         var response = await client.GetAsync($"/submission/12/345/6789/{PathIdentifier}/UK1", TestContext.Current.CancellationToken);
 
@@ -104,7 +104,7 @@ public class RequestPathLoggingTests
     private static HttpClient AuthenticatedClient(WebApplication app)
     {
         var client = app.GetAuthenticatedTestClient();
-        client.DefaultRequestHeaders.Add(RequestHeaderNames.CdpRequestId, CorrelationId);
+        client.DefaultRequestHeaders.Add(RequestHeaderNames.CorrelationId, CorrelationId);
         return client;
     }
 

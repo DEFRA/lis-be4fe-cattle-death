@@ -8,8 +8,8 @@ using System.Net;
 using System.Text.Json;
 using Defra.Livestock.Be4Fe.Api.Authentication;
 using Defra.Livestock.Be4Fe.Api.MetaData;
+using Defra.Livestock.Be4Fe.Api.Middleware.Headers;
 using Defra.Livestock.Be4Fe.Api.Tests.Authentication;
-using Defra.Livestock.Sdk.Core.Middleware.Headers;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -53,7 +53,7 @@ public sealed class CorrelationIdEndpointsTest : IClassFixture<CorrelationIdEndp
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         var error = document.RootElement.GetProperty("error");
         error.GetProperty("code").GetString().ShouldBe("missing_header");
-        error.GetProperty("details").GetProperty("header").GetString().ShouldBe(RequestHeaderNames.CdpRequestId);
+        error.GetProperty("details").GetProperty("header").GetString().ShouldBe(RequestHeaderNames.CorrelationId);
     }
 
     [Theory]
@@ -66,6 +66,36 @@ public sealed class CorrelationIdEndpointsTest : IClassFixture<CorrelationIdEndp
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
+
+    [Fact]
+    public async Task OpenApiShouldDeclareTheCorrelationIdOnlyWhereItIsEnforced()
+    {
+        var json = await factory.CreateClient().GetStringAsync("/openapi/v1.json", TestContext.Current.CancellationToken);
+
+        using var document = JsonDocument.Parse(json);
+        var paths = document.RootElement.GetProperty("paths").EnumerateObject().ToList();
+        paths.ShouldContain(path => path.Name.StartsWith("/data", StringComparison.Ordinal));
+        paths.ShouldContain(path => path.Name.StartsWith("/submission", StringComparison.Ordinal));
+        paths.ShouldContain(path => path.Name == "/health");
+
+        foreach (var path in paths)
+        {
+            foreach (var operation in path.Value.EnumerateObject())
+            {
+                var declared = operation.Value.TryGetProperty("parameters", out var parameters)
+                    && parameters.EnumerateArray().Any(IsRequiredCorrelationIdHeader);
+
+                declared.ShouldBe(path.Name != "/health", $"{operation.Name} {path.Name}");
+            }
+        }
+    }
+
+    private static bool IsRequiredCorrelationIdHeader(JsonElement parameter) =>
+        parameter.TryGetProperty("name", out var name)
+        && name.GetString() == RequestHeaderNames.CorrelationId
+        && parameter.GetProperty("in").GetString() == "header"
+        && parameter.TryGetProperty("required", out var required)
+        && required.GetBoolean();
 
     public sealed class KeyedFactory : ApiFactory
     {

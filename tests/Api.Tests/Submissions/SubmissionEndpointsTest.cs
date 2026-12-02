@@ -7,8 +7,8 @@ namespace Defra.Livestock.Be4Fe.Api.Tests.Submissions;
 using System.Net;
 using System.Text.Json;
 using Defra.Livestock.Be4Fe.Api.Authentication;
+using Defra.Livestock.Be4Fe.Api.Middleware.Headers;
 using Defra.Livestock.Be4Fe.Api.Tests.Authentication;
-using Defra.Livestock.Sdk.Core.Middleware.Headers;
 using Defra.Livestock.Sdk.Submissions.Exceptions;
 using Defra.Livestock.Sdk.Submissions.Models;
 using Defra.Livestock.Sdk.Submissions.Services;
@@ -82,7 +82,7 @@ public sealed class SubmissionEndpointsTest
         {
             var client = CreateClient();
             client.DefaultRequestHeaders.Add(RequestHeaderNames.ApiKey, TestAuthentication.ApiKey);
-            client.DefaultRequestHeaders.Add(RequestHeaderNames.CdpRequestId, "corr-submission-test");
+            client.DefaultRequestHeaders.Add(RequestHeaderNames.CorrelationId, "corr-submission-test");
             return client;
         }
 
