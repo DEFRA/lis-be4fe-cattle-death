@@ -7,9 +7,10 @@ namespace Defra.Livestock.Be4Fe.Api.Tests.Exceptions;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using Defra.Livestock.Be4Fe.Api.Exceptions;
+using Defra.Livestock.Be4Fe.Api.Middleware.Headers;
 using Defra.Livestock.Be4Fe.CattleApi;
+using Defra.Livestock.Sdk.Api.Strategies.Abstractions.Exceptions;
 using Defra.Livestock.Sdk.Core.Exceptions;
-using Defra.Livestock.Sdk.Core.Middleware.Headers;
 using Defra.Livestock.Sdk.Submissions.Exceptions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -29,6 +30,7 @@ public sealed class ApiExceptionHandlerTest
         { new CattleApiUnavailableException("try again later", new HttpRequestException()), StatusCodes.Status503ServiceUnavailable, "Service Unavailable" },
         { new CoreServiceUnavailableException("try again later"), StatusCodes.Status503ServiceUnavailable, "Service Unavailable" },
         { new BadHttpRequestException("unreadable body"), StatusCodes.Status400BadRequest, "Bad Request" },
+        { new BusinessRuleException("rule broken"), StatusCodes.Status400BadRequest, "Bad Request" },
         { new ArgumentException("bad argument"), StatusCodes.Status400BadRequest, "Bad Request" },
         { new UnauthorizedAccessException("denied"), StatusCodes.Status403Forbidden, "Forbidden" },
         { new InvalidOperationException("failure"), StatusCodes.Status500InternalServerError, "Internal Server Error" },
@@ -68,12 +70,12 @@ public sealed class ApiExceptionHandlerTest
     {
         var handler = new ApiExceptionHandler(NullLogger<ApiExceptionHandler>.Instance);
         var context = new DefaultHttpContext();
-        context.Request.Headers[RequestHeaderNames.CdpRequestId] = "corr-598";
+        context.Request.Headers[RequestHeaderNames.CorrelationId] = "corr-598";
         context.Response.Body = new MemoryStream();
 
         await handler.TryHandleAsync(context, new NotFoundException("missing"), TestContext.Current.CancellationToken);
 
-        context.Response.Headers[RequestHeaderNames.CdpRequestId].ToString().ShouldBe("corr-598");
+        context.Response.Headers[RequestHeaderNames.CorrelationId].ToString().ShouldBe("corr-598");
         context.Response.Body.Position = 0;
         using var document = await JsonDocument.ParseAsync(context.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
         document.RootElement.GetProperty("correlationId").GetString().ShouldBe("corr-598");

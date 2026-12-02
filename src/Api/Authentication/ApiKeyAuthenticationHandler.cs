@@ -8,8 +8,8 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
+using Defra.Livestock.Be4Fe.Api.Middleware.Headers;
 using Defra.Livestock.Be4Fe.Api.Utils.Logging;
-using Defra.Livestock.Sdk.Core.Middleware.Headers;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
 
@@ -27,7 +27,7 @@ public sealed partial class ApiKeyAuthenticationHandler(
     /// <summary>Gets the claim that identifies which configured key the caller presented.</summary>
     public const string ClientIdClaimType = "client_id";
 
-    private string CdpRequestId => Request.Headers[RequestHeaderNames.CdpRequestId].ToString();
+    private string CdpRequestId => Request.Headers[RequestHeaderNames.CorrelationId].ToString();
 
     /// <inheritdoc />
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()

@@ -5,8 +5,8 @@
 namespace Defra.Livestock.Be4Fe.Api.Middleware;
 
 using Defra.Livestock.Be4Fe.Api.MetaData;
+using Defra.Livestock.Be4Fe.Api.Middleware.Headers;
 using Defra.Livestock.Be4Fe.Api.Utils.Logging;
-using Defra.Livestock.Sdk.Core.Middleware.Headers;
 using Serilog.Context;
 
 /// <summary>
@@ -37,7 +37,7 @@ public partial class CorrelationIdMiddleware(ILogger<CorrelationIdMiddleware> lo
 
         try
         {
-            var values = context.Request.Headers[RequestHeaderNames.CdpRequestId];
+            var values = context.Request.Headers[RequestHeaderNames.CorrelationId];
             var correlationId = values.Count == 1 ? NormalizeHeaderValue(values.ToString()) : null;
             if (string.IsNullOrWhiteSpace(correlationId))
             {
@@ -46,13 +46,13 @@ public partial class CorrelationIdMiddleware(ILogger<CorrelationIdMiddleware> lo
                     context,
                     statusCode: StatusCodes.Status400BadRequest,
                     code: "missing_header",
-                    message: $"A single {RequestHeaderNames.CdpRequestId} header is required.",
-                    details: new { header = $"{RequestHeaderNames.CdpRequestId}" });
+                    message: $"A single {RequestHeaderNames.CorrelationId} header is required.",
+                    details: new { header = $"{RequestHeaderNames.CorrelationId}" });
                 return;
             }
 
             CorrelationIdContext.Value = correlationId;
-            context.Response.Headers[RequestHeaderNames.CdpRequestId] = correlationId;
+            context.Response.Headers[RequestHeaderNames.CorrelationId] = correlationId;
 
             using (LogContext.PushProperty("CorrelationId", correlationId))
             {

@@ -8,12 +8,12 @@ using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Text.Json;
 using Defra.Livestock.Be4Fe.Api.Authentication;
+using Defra.Livestock.Be4Fe.Api.Middleware.Headers;
 using Defra.Livestock.Be4Fe.Api.Services;
 using Defra.Livestock.Be4Fe.CattleApi;
 using Defra.Livestock.Be4Fe.Models.Data;
 using Defra.Livestock.Be4Fe.Models.Lookups.Models;
 using Defra.Livestock.Sdk.Core.Exceptions;
-using Defra.Livestock.Sdk.Core.Middleware.Headers;
 using Defra.Livestock.Sdk.Submissions.Models;
 using Defra.Livestock.Sdk.Submissions.Services;
 using Microsoft.AspNetCore.Hosting;
@@ -25,9 +25,9 @@ using ServiceUnavailableException = Defra.Livestock.Be4Fe.CattleApi.ServiceUnava
 /// <summary>
 /// Runs the <c>/data</c> endpoints through the real pipeline with the cattle API and submission store stubbed.
 /// </summary>
-[SuppressMessage("SonarCloud", "S1172",  Justification = "interface implementation.")]
-[SuppressMessage("SonarCloud", "S1144",  Justification = "interface implementation.")]
-[SuppressMessage("SonarCloud", "S2325",  Justification = "interface implementation.")]
+[SuppressMessage("SonarCloud", "S1172", Justification = "interface implementation.")]
+[SuppressMessage("SonarCloud", "S1144", Justification = "interface implementation.")]
+[SuppressMessage("SonarCloud", "S2325", Justification = "interface implementation.")]
 public sealed class DataEndpointsTest : IAsyncDisposable
 {
     private const string Cph = "12/345/6789";
@@ -84,7 +84,9 @@ public sealed class DataEndpointsTest : IAsyncDisposable
     [Fact]
     public async Task UnallocatedShouldReturn404ForAnUnknownSubmission()
     {
-        var response = await client.GetAsync(UnallocatedUrl + "?submission-id=ABC-DEF-GHJ", TestContext.Current.CancellationToken);
+        var response = await client.GetAsync(
+            UnallocatedUrl + "?submission-id=ABC-DEF-GHJ",
+            TestContext.Current.CancellationToken);
 
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
@@ -94,7 +96,9 @@ public sealed class DataEndpointsTest : IAsyncDisposable
     {
         factory.Submissions.Add(Draft("ABC-DEF-GHJ", "98/765/4321", "UK123456700001"));
 
-        var response = await client.GetAsync(UnallocatedUrl + "?submission-id=ABC-DEF-GHJ", TestContext.Current.CancellationToken);
+        var response = await client.GetAsync(
+            UnallocatedUrl + "?submission-id=ABC-DEF-GHJ",
+            TestContext.Current.CancellationToken);
 
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         factory.Submissions.Requests.ShouldHaveSingleItem().ShouldBe((Cph, "ABC-DEF-GHJ"));
@@ -268,7 +272,7 @@ public sealed class DataEndpointsTest : IAsyncDisposable
     public async Task EndpointsShouldRequireAnApiKey(string url)
     {
         using var anonymous = factory.CreateClient();
-        anonymous.DefaultRequestHeaders.Add(RequestHeaderNames.CdpRequestId, "corr-data-test");
+        anonymous.DefaultRequestHeaders.Add(RequestHeaderNames.CorrelationId, "corr-data-test");
 
         var response = await anonymous.GetAsync(url, TestContext.Current.CancellationToken);
 
@@ -295,28 +299,36 @@ public sealed class DataEndpointsTest : IAsyncDisposable
         eartags.Select(eartag => new UnallocatedEarTag { Eartag = eartag }).ToList();
 
     private static List<string?> EartagsIn(JsonDocument body, string property = "eartags") =>
-        body.RootElement.GetProperty(property).EnumerateArray().Select(item => item.GetProperty("eartag").GetString()).ToList();
+        body.RootElement.GetProperty(property).EnumerateArray().Select(item => item.GetProperty("eartag").GetString())
+            .ToList();
 
-    private static CattleSummary Animal(string eartag, string sex, string? breedCode = null, string? breedName = null, DateOnly? dateOfBirth = null) => new()
-    {
-        CattleId = eartag,
-        Eartag = eartag,
-        Breed = breedName ?? string.Empty,
-        BreedCode = breedCode,
-        BreedName = breedName,
-        DateOfBirth = dateOfBirth,
-        Sex = sex,
-        Status = "Alive",
-    };
+    private static CattleSummary Animal(
+        string eartag,
+        string sex,
+        string? breedCode = null,
+        string? breedName = null,
+        DateOnly? dateOfBirth = null) => new()
+        {
+            CattleId = eartag,
+            Eartag = eartag,
+            Breed = breedName ?? string.Empty,
+            BreedCode = breedCode,
+            BreedName = breedName,
+            DateOfBirth = dateOfBirth,
+            Sex = sex,
+            Status = "Alive",
+        };
 
-    private static (string Cph, SubmissionResponse Submission) Draft(string submissionId, string cph, params string[] animalIds) => (cph, new()
-    {
-        SubmissionId = submissionId,
-        AnimalCount = animalIds.Length,
-        Animals = animalIds.Select(id => new SubmissionAnimalSummary { AnimalId = id, Status = ItemStatus.Draft }).ToList(),
-        Status = SubmissionStatus.Draft,
-        CreatedDate = DateTime.UtcNow,
-    });
+    private static (string Cph, SubmissionResponse Submission)
+        Draft(string submissionId, string cph, params string[] animalIds) => (cph, new()
+        {
+            SubmissionId = submissionId,
+            AnimalCount = animalIds.Length,
+            Animals = animalIds.Select(id => new SubmissionAnimalSummary { AnimalId = id, Status = ItemStatus.Draft })
+            .ToList(),
+            Status = SubmissionStatus.Draft,
+            CreatedDate = DateTime.UtcNow,
+        });
 
     private async Task<JsonDocument> GetJsonAsync(string url)
     {
@@ -339,7 +351,7 @@ public sealed class DataEndpointsTest : IAsyncDisposable
         {
             var client = CreateClient();
             client.DefaultRequestHeaders.Add(RequestHeaderNames.ApiKey, ApiKey);
-            client.DefaultRequestHeaders.Add(RequestHeaderNames.CdpRequestId, "corr-data-test");
+            client.DefaultRequestHeaders.Add(RequestHeaderNames.CorrelationId, "corr-data-test");
             return client;
         }
 
@@ -371,7 +383,9 @@ public sealed class DataEndpointsTest : IAsyncDisposable
 
         public List<string> RequestedCphs { get; } = [];
 
-        public Task<IReadOnlyCollection<UnallocatedEarTag>> GetUnallocatedEarTagAsync(string cph, CancellationToken cancellationToken = default)
+        public Task<IReadOnlyCollection<UnallocatedEarTag>> GetUnallocatedEarTagAsync(
+            string cph,
+            CancellationToken cancellationToken = default)
         {
             RequestedCphs.Add(cph);
 
@@ -392,7 +406,10 @@ public sealed class DataEndpointsTest : IAsyncDisposable
 
         public List<(string Cph, CattleSearchQuery Query)> Searches { get; } = [];
 
-        public Task<IReadOnlyCollection<CattleSummary>> SearchCattleAsync(string cph, CattleSearchQuery query, CancellationToken cancellationToken = default)
+        public Task<IReadOnlyCollection<CattleSummary>> SearchCattleAsync(
+            string cph,
+            CattleSearchQuery query,
+            CancellationToken cancellationToken = default)
         {
             Searches.Add((cph, query));
 
@@ -416,12 +433,18 @@ public sealed class DataEndpointsTest : IAsyncDisposable
 
         public void Add((string Cph, SubmissionResponse Submission) submission) => submissions.Add(submission);
 
-        public Task<SubmissionResponse> GetSubmissionAsync(string cph, string submissionId, CancellationToken cancellationToken = default)
+        public Task<SubmissionResponse> GetSubmissionAsync(
+            string cph,
+            string submissionId,
+            CancellationToken cancellationToken = default)
         {
             Requests.Add((cph, submissionId));
 
             var match = submissions.FirstOrDefault(s =>
-                s.Cph == cph && string.Equals(s.Submission.SubmissionId, submissionId, StringComparison.OrdinalIgnoreCase));
+                s.Cph == cph && string.Equals(
+                    s.Submission.SubmissionId,
+                    submissionId,
+                    StringComparison.OrdinalIgnoreCase));
 
             return match.Submission is null
                 ? throw new NotFoundException($"Submission '{submissionId}' was not found.")
@@ -437,13 +460,26 @@ public sealed class DataEndpointsTest : IAsyncDisposable
         public Task<SubmissionResponse> StartAsync(string cph, string? key, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task<AnimalResponse> GetAnimalAsync(string cph, string submissionId, string animalId, CancellationToken cancellationToken = default) =>
+        public Task<AnimalResponse> GetAnimalAsync(
+            string cph,
+            string submissionId,
+            string animalId,
+            CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task UpsertAnimalAsync(string cph, string submissionId, string animalId, AnimalRequest request, CancellationToken cancellationToken = default) =>
+        public Task UpsertAnimalAsync(
+            string cph,
+            string submissionId,
+            string animalId,
+            AnimalRequest request,
+            CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task DeleteAnimalAsync(string cph, string submissionId, string animalId, CancellationToken cancellationToken = default) =>
+        public Task DeleteAnimalAsync(
+            string cph,
+            string submissionId,
+            string animalId,
+            CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
         public Task SubmitAsync(string cph, string submissionId, CancellationToken cancellationToken = default) =>
