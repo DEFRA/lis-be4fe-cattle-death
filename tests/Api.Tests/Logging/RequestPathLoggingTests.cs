@@ -228,6 +228,9 @@ public class RequestPathLoggingTests
             CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
+        public Task UpsertPropertiesAsync(string cph, string submissionId, SubmissionPropertiesRequest request, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
         public Task<SubmissionListResponse> ListAsync(
             string cph,
             CancellationToken cancellationToken = default) =>

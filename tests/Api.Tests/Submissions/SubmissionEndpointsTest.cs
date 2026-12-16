@@ -132,6 +132,9 @@ public sealed class SubmissionEndpointsTest
         public Task DeleteAnimalAsync(string cph, string submissionId, string animalId, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
+        public Task UpsertPropertiesAsync(string cph, string submissionId, SubmissionPropertiesRequest request, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
         public Task<SubmissionListResponse> ListAsync(string cph, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
     }
