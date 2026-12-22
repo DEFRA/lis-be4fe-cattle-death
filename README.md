@@ -20,6 +20,9 @@ hub (front-office or back-office) → lis-apps-cattle-death → this API → lis
 - Callers: `lis-apps-cattle-death` only. This is an internal CDP service with no sign-in of its own.
 - Authentication: every `/submission` and `/data` endpoint needs an `x-api-key` header that matches one of the keys in
   `ApiKeyAuthentication__Keys__N`, or it returns `401`. The spoke sends its key from `CATTLE_DEATH_API_KEY`.
+  Every `/submission` endpoint, and `/data/.../ear-tags/unallocated` when `submission-id` is given, also needs the user's hub
+  token in an `x-lis-jwt-assertion` header, or it returns `401`. Drafts are kept per user, keyed from the token's `iss` and
+  `sub`; the token is decoded only, never verified or logged.
   `/health`, the OpenAPI document and Scalar are anonymous. The endpoints use the `ServiceToService`
   authorisation policy, so another scheme can be added to that policy later. Every `/submission` and `/data` request also
   needs an `x-cdp-request-id` header (see [Correlation ID](#correlation-id)).
@@ -41,7 +44,7 @@ See [HUB-ARCHITECTURE.md](https://github.com/DEFRA/lis-dev/blob/main/HUB-ARCHITE
 
 ### Endpoints
 
-Paths under `/submission` and `/data` need the `x-api-key` and `x-cdp-request-id` headers.
+Paths under `/submission` and `/data` need the `x-api-key` and `x-cdp-request-id` headers. `/submission` paths also need `x-lis-jwt-assertion`.
 
 | Method and path | Purpose |
 |---|---|
