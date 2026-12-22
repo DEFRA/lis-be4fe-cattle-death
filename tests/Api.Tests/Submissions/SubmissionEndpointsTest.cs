@@ -68,6 +68,45 @@ public sealed class SubmissionEndpointsTest
     }
 
     [Fact]
+    public async Task StartShouldReturn401WithoutAUserToken()
+    {
+        await using var factory = new SubmissionFactory(new FakeSubmissionService());
+
+        var response = await factory.CreateClientWithoutUserToken().GetAsync("/submission/12/345/6789/start", TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        body.RootElement.GetProperty("title").GetString().ShouldBe("Unauthorized");
+        body.RootElement.GetProperty("type").GetString().ShouldBe("https://httpstatuses.com/401");
+        body.RootElement.GetProperty("status").GetInt32().ShouldBe(401);
+    }
+
+    [Fact]
+    public async Task StartShouldReturn401ForAnUnreadableUserToken()
+    {
+        await using var factory = new SubmissionFactory(new FakeSubmissionService());
+        var client = factory.CreateClientWithoutUserToken();
+        client.DefaultRequestHeaders.Add(TestUserToken.HeaderName, "not-a-token");
+
+        var response = await client.GetAsync("/submission/12/345/6789/start", TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task StartShouldAskForTheApiKeyBeforeTheUserToken()
+    {
+        await using var factory = new SubmissionFactory(new FakeSubmissionService());
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add(RequestHeaderNames.CorrelationId, "corr-submission-test");
+
+        var response = await client.GetAsync("/submission/12/345/6789/start", TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        response.Headers.WwwAuthenticate.ShouldNotBeEmpty();
+    }
+
+    [Fact]
     public async Task TheHostShouldRegisterTheStandInTransfer()
     {
         await using var factory = new SubmissionFactory(new FakeSubmissionService());
@@ -83,6 +122,14 @@ public sealed class SubmissionEndpointsTest
             var client = CreateClient();
             client.DefaultRequestHeaders.Add(RequestHeaderNames.ApiKey, TestAuthentication.ApiKey);
             client.DefaultRequestHeaders.Add(RequestHeaderNames.CorrelationId, "corr-submission-test");
+            TestUserToken.AddTo(client);
+            return client;
+        }
+
+        public HttpClient CreateClientWithoutUserToken()
+        {
+            var client = CreateAuthenticatedClient();
+            client.DefaultRequestHeaders.Remove(TestUserToken.HeaderName);
             return client;
         }
 
@@ -105,10 +152,10 @@ public sealed class SubmissionEndpointsTest
     {
         public Exception? SubmitFailure { get; init; }
 
-        public Task<SubmissionResponse> StartAsync(string cph, CancellationToken cancellationToken = default) =>
-            StartAsync(cph, null, cancellationToken);
+        public Task<SubmissionResponse> StartAsync(string cph, string userKey, CancellationToken cancellationToken = default) =>
+            StartAsync(cph, userKey, null, cancellationToken);
 
-        public Task<SubmissionResponse> StartAsync(string cph, string? key, CancellationToken cancellationToken) =>
+        public Task<SubmissionResponse> StartAsync(string cph, string userKey, string? key, CancellationToken cancellationToken) =>
             Task.FromResult(new SubmissionResponse
             {
                 SubmissionId = SubmissionId,
@@ -117,25 +164,28 @@ public sealed class SubmissionEndpointsTest
                 CreatedDate = DateTimeOffset.UtcNow,
             });
 
-        public Task<SubmissionResponse> GetSubmissionAsync(string cph, string submissionId, CancellationToken cancellationToken = default) =>
+        public Task<SubmissionResponse> GetSubmissionAsync(string cph, string userKey, string submissionId, CancellationToken cancellationToken = default) =>
             throw new SubmissionNotFoundException(submissionId);
 
-        public Task SubmitAsync(string cph, string submissionId, CancellationToken cancellationToken = default) =>
+        public Task SubmitAsync(string cph, string userKey, string submissionId, CancellationToken cancellationToken = default) =>
             SubmitFailure is null ? Task.CompletedTask : Task.FromException(SubmitFailure);
 
-        public Task<AnimalResponse> GetAnimalAsync(string cph, string submissionId, string animalId, CancellationToken cancellationToken = default) =>
+        public Task<AnimalResponse> GetAnimalAsync(string cph, string userKey, string submissionId, string animalId, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task UpsertAnimalAsync(string cph, string submissionId, string animalId, AnimalRequest request, CancellationToken cancellationToken = default) =>
+        public Task UpsertAnimalAsync(string cph, string userKey, string submissionId, string animalId, AnimalRequest request, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task DeleteAnimalAsync(string cph, string submissionId, string animalId, CancellationToken cancellationToken = default) =>
+        public Task DeleteAnimalAsync(string cph, string userKey, string submissionId, string animalId, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task UpsertPropertiesAsync(string cph, string submissionId, SubmissionPropertiesRequest request, CancellationToken cancellationToken = default) =>
+        public Task UpsertPropertiesAsync(string cph, string userKey, string submissionId, SubmissionPropertiesRequest request, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<SubmissionListResponse> ListAsync(string cph, CancellationToken cancellationToken = default) =>
+        public Task DeleteSubmissionAsync(string cph, string userKey, string submissionId, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<SubmissionListResponse> ListAsync(string cph, string userKey, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
     }
 }

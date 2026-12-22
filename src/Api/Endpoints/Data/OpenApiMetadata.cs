@@ -12,7 +12,7 @@ public static class OpenApiMetadata
     {
         public const string Name = "GetUnallocatedEartags";
         public const string Summary = "Lists the unallocated eartags for a CPH.";
-        public const string Description = "Returns the eartags issued to the holding that are not yet on an animal, sourced from the cattle API. The CPH is supplied as county, parish and holding route segments; when the optional submission-id query parameter is given, tags already used by that submission's animals are left out. 400 when the CPH is invalid or the submission is for another CPH, 404 when the holding or submission is unknown, 503 when the cattle API is unavailable.";
+        public const string Description = "Returns the eartags issued to the holding that are not yet on an animal, sourced from the cattle API. The CPH is supplied as county, parish and holding route segments; when the optional submission-id query parameter is given, tags already used by that submission's animals are left out, and the x-lis-jwt-assertion user token header is then required. 400 when the CPH is invalid or the submission is for another CPH, 401 when that header is missing or unreadable, 404 when the holding or submission is unknown, or the submission belongs to another user, 503 when the cattle API is unavailable.";
     }
 
     public static class GetDams
