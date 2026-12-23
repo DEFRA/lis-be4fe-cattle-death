@@ -182,6 +182,12 @@ public sealed class SubmissionEndpointsTest
         public Task UpsertPropertiesAsync(string cph, string userKey, string submissionId, SubmissionPropertiesRequest request, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
+        public Task<SubmissionResponse> GetDraftAsync(string cph, string userKey, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<SubmissionResponse> ReplaceDraftAsync(string cph, string userKey, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
         public Task DeleteSubmissionAsync(string cph, string userKey, string submissionId, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
